@@ -1,3 +1,5 @@
+version: "3.8"
+
 services:
   app:
     image: shashi8866/scheduler-app:latest
@@ -6,7 +8,8 @@ services:
     ports:
       - "8000:80"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
       APP_ENV: production
       APP_DEBUG: false
@@ -30,44 +33,38 @@ services:
       - "3307:3306"
     volumes:
       - db_data:/var/lib/mysql
-      - ./database.sql:/docker-entrypoint-initdb.d/database.sql
+      - ./database.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      retries: 5
 
   queue_default:
     image: shashi8866/scheduler-app:latest
-    container_name: queue_default
-    restart: always
-    command: php artisan queue:work --queue=default --sleep=1 --tries=1 --timeout=300
+    command: php artisan queue:work --queue=default
     depends_on:
       - db
 
   queue_instagram:
     image: shashi8866/scheduler-app:latest
-    container_name: queue_instagram
-    restart: always
-    command: php artisan queue:work --queue=instagram --sleep=1 --tries=1 --timeout=300
+    command: php artisan queue:work --queue=instagram
     depends_on:
       - db
 
   queue_facebook:
     image: shashi8866/scheduler-app:latest
-    container_name: queue_facebook
-    restart: always
-    command: php artisan queue:work --queue=facebook --sleep=1 --tries=1 --timeout=300
+    command: php artisan queue:work --queue=facebook
     depends_on:
       - db
 
   queue_youtube:
     image: shashi8866/scheduler-app:latest
-    container_name: queue_youtube
-    restart: always
-    command: php artisan queue:work --queue=youtube --sleep=1 --tries=1 --timeout=300
+    command: php artisan queue:work --queue=youtube
     depends_on:
       - db
 
   scheduler:
     image: shashi8866/scheduler-app:latest
-    container_name: laravel_scheduler
-    restart: always
     command: php artisan schedule:work
     depends_on:
       - db
